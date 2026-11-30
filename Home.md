@@ -1,0 +1,1 @@
+MetricFlowX records benchmark baselines, dataset provenance, numerical diagnostics, and integration notes here. For current usage, see the [MetricFlowX documentation](https://luca-heltai.github.io/metric-flow-x/).

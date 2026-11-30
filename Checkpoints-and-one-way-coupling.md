@@ -1,0 +1,17 @@
+[Wiki home](https://github.com/luca-heltai/metric-flow-x/wiki)
+
+## Choose an archive by what the reader needs
+
+| Use case | Write | Read |
+| --- | --- | --- |
+| Continue native time integration | `blood_flow --checkpoint-directory DIR` saves the native mesh, resolved physics, parameters, forcing, state and derivative for each checkpoint. | Load the checkpoint and start IDA from the saved pair with fresh BDF history. |
+| Replay an existing native history | Use compatible saved checkpoints from the same mesh and FE layout. | Call `load_checkpoint()` once, then `load_checkpoint_state(directory)` for each saved time. |
+| Drive a one-way application with selected fields | `--coupling-output-directory DIR` and `Coupling output fields` save one `layout` archive and per-time `fields-<time>` directories. | Load `DIR/layout` once, then use the `coupling_fields.csv` index and `load_coupling_field(directory, field, vector)`. |
+
+State replay checks mesh and cell/element association and updates time, state and derivative without parsing parameters or rebuilding matrices. Field replay supports `area`, `velocity` and nodal physical `pressure` in the native vector layout. The field files store just the selected cell quantities and require the writer's mesh, partition and rank count. Use a full checkpoint when restart needs traces, capacitor pressures or derivatives. [Replay issue #96](https://github.com/luca-heltai/metric-flow-x/issues/96) · [Field-output issue #99](https://github.com/luca-heltai/metric-flow-x/issues/99) · [Merged implementation #97](https://github.com/luca-heltai/metric-flow-x/pull/97) · [API and compatibility](https://github.com/luca-heltai/metric-flow-x/blob/92bba444593887d62e3796d90d5a1e740ab91c34/doc/checkpoint.md)
+
+Full checkpoint continuation tests ran at MPI1/2/4 with the official unmodified deal.II 9.7.1 Noble stack and an installed 9.9.0 pre-release. The tests cover relocation and removal of the original inputs. The maximum reported normalized continuation error was 0.077 of the specified comparison bounds. The native archive includes a local workaround for a variable-size attached-data offset bug in affected deal.II serializers. Regenerate archives written with the defective MPI serializer. [Checkpoint PR #94](https://github.com/luca-heltai/metric-flow-x/pull/94) · [Checkpoint verification](https://github.com/luca-heltai/metric-flow-x/blob/92bba444593887d62e3796d90d5a1e740ab91c34/doc/checkpoint.md#verification)
+
+## Wall reference area
+
+Use `flow.reference_area(cell, x)` or `flow.interpolate_reference_area(vector)` on the native layout, including after checkpoint restoration. The reference is the diastolic area `a_d(x)`. When both endpoint radii are provided and positive, interpolate radius linearly along the centerline and multiply its square by π to obtain area. For one-way radial displacement use `sqrt(A/pi) − sqrt(a_d(x)/pi)`. The square-root wall law gives transmural pressure `p0 + p_d` at this configuration. It can be loaded when that sum is nonzero. `a0` is archived input metadata, and the first checkpoint area is the instantaneous state. [Wall reference issue #98](https://github.com/luca-heltai/metric-flow-x/issues/98) · [Merged API #100](https://github.com/luca-heltai/metric-flow-x/pull/100) · [Wall-reference API](https://github.com/luca-heltai/metric-flow-x/blob/92bba444593887d62e3796d90d5a1e740ab91c34/doc/api.md#wall-reference-area)
